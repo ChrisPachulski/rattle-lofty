@@ -21,20 +21,27 @@ bazel_dep(name = "rattle")
 local_path_override(module_name = "rattle", path = "/path/to/rattle/rattle")
 
 bazel_dep(name = "rattle_lofty")
-local_path_override(module_name = "rattle_lofty", path = "../rattle-lofty")
+git_override(
+    module_name = "rattle_lofty",
+    remote = "https://github.com/ChrisPachulski/rattle-lofty.git",
+    branch = "main",  # or pin it: commit = "..."
+)
 
 bazel_dep(name = "rattle_flate2")
-local_path_override(module_name = "rattle_flate2", path = "../rattle-flate2")
+git_override(
+    module_name = "rattle_flate2",
+    remote = "https://github.com/ChrisPachulski/rattle-flate2.git",
+    branch = "main",  # or pin it: commit = "..."
+)
 ```
 
 and `"@rattle_lofty//:rattle_lofty"` in the `deps` of your crate. `rattle` is the `rattle/` folder of a checkout of
 [Rattle](https://github.com/anthropics/rattle) whose compiler is built; change its path in this repository's
 `MODULE.bazel` too if you build here.
 
-With cargo (Rust 2024 edition; tested with 1.96): `rattle_lofty = { path = "../rattle-lofty" }`.
+With cargo (Rust 2024 edition; tested with 1.96): `rattle_lofty = { git = "https://github.com/ChrisPachulski/rattle-lofty" }`.
 
-`rattle-flate2` is expected beside this folder, as `../rattle-flate2`, both for Bazel and for cargo. Once it is
-published, its URL replaces the local path: `git_override` in `MODULE.bazel`, and `git = "..."` in `Cargo.toml`.
+To build this repository itself with Bazel, clone [rattle-flate2](https://github.com/ChrisPachulski/rattle-flate2) beside it.
 
 ```rust
 use rattle_lofty::prelude::*;

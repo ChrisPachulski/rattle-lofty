@@ -7,4 +7,4 @@ description = "Reads cover pictures from the tags of audio files in Rattle and R
 publish = false
 
 [dependencies]
-rattle_flate2 = { path = "../rattle-flate2" }
+rattle_flate2 = { git = "https://github.com/ChrisPachulski/rattle-flate2" }
