@@ -1,0 +1,18 @@
+# Checks rattle_lofty against what it replaces: cd oracle && cargo test --release
+[package]
+name = "oracle_lofty"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Differential tests of rattle_lofty against lofty"
+
+# A workspace of its own, so that what it needs from crates.io stays out of the library.
+[workspace]
+
+[dependencies]
+rattle_lofty = { path = ".." }
+lofty = "=0.25.5"
+data-encoding = "=2.11.1"
+# flate2 has two backends, which judge damaged data differently. rattle_flate2 is like zlib-rs.
+flate2 = { version = "=1.1.11", features = ["zlib-rs"] }

@@ -1,0 +1,14 @@
+# Fixed workloads: cd bench && cargo run --release; or from the repository: bazel run //bench:bench_lofty
+[package]
+name = "bench_lofty"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Fixed workloads over rattle_lofty, to compare compilers"
+
+# A workspace of its own, so that what it needs from crates.io stays out of the library.
+[workspace]
+
+[dependencies]
+rattle_lofty = { path = ".." }

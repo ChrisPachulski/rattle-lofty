@@ -1,0 +1,10 @@
+[package]
+name = "rattle_lofty"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Reads cover pictures from the tags of audio files in Rattle and Rust, with the API of lofty"
+publish = false
+
+[dependencies]
+rattle_flate2 = { path = "../rattle-flate2" }

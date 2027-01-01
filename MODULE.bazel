@@ -1,0 +1,18 @@
+module(
+    name = "rattle_lofty",
+    version = "0.1.0",
+)
+
+# The rattle/ folder of a checkout of https://github.com/anthropics/rattle whose compiler is built.
+# Change the path to where yours is.
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "../rattle/rattle",
+)
+
+bazel_dep(name = "rattle_flate2")
+local_path_override(
+    module_name = "rattle_flate2",
+    path = "../rattle-flate2",
+)
