@@ -1,0 +1,7 @@
+-- Where the slices that the parsers return lie.
+
+from RattleGenerated.Prelude use List, ℕ, ◌++◌, ◌≡◌
+
+-- These bytes lie in the file's bytes, one after the other.
+abbrev pub IsPart : List ℕ → List ℕ → Type 0
+IsPart bytes part = (before : List ℕ) × (after : List ℕ) × (bytes ≡ before ++ part ++ after)

@@ -1,0 +1,80 @@
+-- Facts about the pieces that `part` and `rest` give.
+
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    List, None, Option, Some, [], drop, length, refl, take, ℕ, ⊤, ◌+◌, ◌++◌, ◌-◌, ◌<◌, ◌∷◌, ◌≡◌, ◌≤◌
+from Rattle.rattle_lofty.specs.Parts use IsPart
+from native.List use drop-drop, get_elem?, get_or, replicate
+from std.List use append-nil, append_assoc
+from std.Path use ap, subst, sym, ◌∙◌
+
+pub joins : (n : ℕ) (l : List ℕ) → take n l ++ drop n l ≡ l
+joins zero l = grind_qf
+joins (suc n) [] = grind_qf
+joins (suc n) (x ∷ l) = ap (λ k. x ∷ k) (joins n l)
+
+-- The same where the first part is taken from place 0.
+pub joined : (n : ℕ) (l first after : List ℕ) → first ≡ take n (drop 0 l) → after ≡ drop n l → l ≡ first ++ after
+joined n l first after a b =
+    sym (ap (λ k. k ++ after) a ∙ ap (λ k. take n l ++ k) b ∙ joins n l)
+
+pub three_parts : (n len : ℕ) (l left text after : List ℕ)
+    → left ≡ drop n l → text ≡ take len (drop 0 left) → after ≡ drop len left → l ≡ take n l ++ text ++ after
+three_parts n len l left text after a b c =
+    sym (append_assoc (take n l) text after
+      ∙ ap (λ k. take n l ++ k) (sym (joined len left text after b c) ∙ a) ∙ joins n l)
+
+cut : (l : List ℕ) (i v : ℕ) → get_elem? l i ≡ Some v → take i l ++ v ∷ drop (i + 1) l ≡ l
+cut [] i v found = grind_qf
+cut (x ∷ l) zero v found = grind_qf
+cut (x ∷ l) (suc i) v found =
+    let next : suc i + 1 ≡ suc (i + 1) = omega in
+    ap (λ k. x ∷ take i l ++ v ∷ drop k (x ∷ l)) next ∙ ap (λ k. x ∷ k) (cut l i v grind_qf)
+
+pub cut_at : (l key value : List ℕ) (i v w : ℕ) → get_elem? l i ≡ Some v → v ≡ w
+    → key ≡ take i (drop 0 l) → value ≡ drop (i + 1) l → l ≡ key ++ w ∷ value
+cut_at l key value i v w found is a b =
+    sym (ap (λ k. k ++ w ∷ value) a ∙ ap (λ k. take i l ++ w ∷ k) b
+      ∙ ap (λ k. take i l ++ k ∷ drop (i + 1) l) (sym is) ∙ cut l i v found)
+
+pub rest_is : (n : ℕ) (l : List ℕ) → IsPart l (drop n l)
+rest_is n l = (take n l, [], sym (append-nil (take n l ++ drop n l) ∙ joins n l))
+
+pub is_rest : (n : ℕ) (l part : List ℕ) → part ≡ drop n l → IsPart l part
+is_rest n l part is = subst (IsPart l) (sym is) (rest_is n l)
+
+pub rest_of_rest : (n m : ℕ) (l middle part : List ℕ) → middle ≡ drop m l → part ≡ drop n middle → IsPart l part
+rest_of_rest n m l middle part a b =
+    subst (IsPart l) (sym (b ∙ ap (drop n) a ∙ drop-drop n m l)) (rest_is _ l)
+
+pub none_is : (l : List ℕ) → IsPart l []
+none_is l = ([], l, refl)
+
+pub back : (l : List ℕ) (i : ℕ) → i < length l → drop i l ≡ get_or l i 0 ∷ drop (i + 1) l
+back [] i small = absurd omega
+back (x ∷ l) zero small = grind_qf
+back (x ∷ l) (suc i) small =
+    let next : suc (i + 1) ≡ suc i + 1 = omega in
+    back l i omega ∙ ap (λ k. get_or l i 0 ∷ drop k (x ∷ l)) next
+
+pub nulls_before : (l : List ℕ) (len : ℕ) → 1 ≤ len → len ≤ length l → get_or l (len - 1) 0 ≡ 0
+    → drop len l ≡ replicate (length l - len) 0 → drop (len - 1) l ≡ replicate (length l - (len - 1)) 0
+unfolding replicate
+nulls_before l len some small null all =
+    let one : len - 1 + 1 ≡ len = omega in
+    let count : suc (length l - len) ≡ length l - (len - 1) = omega in
+    back l (len - 1) omega
+      ∙ ap (λ x. x ∷ drop (len - 1 + 1) l) null
+      ∙ ap (λ k. 0 ∷ drop k l) one
+      ∙ ap (λ t. 0 ∷ t) all
+      ∙ ap (λ k. replicate k 0) count
+
+pub past : (l : List ℕ) (i : ℕ) → length l ≤ i → get_or l i 0 ≡ 0
+past [] i big = grind_qf
+past (x ∷ l) zero big = absurd omega
+past (x ∷ l) (suc i) big = past l i omega
+
+pub here : (l : List ℕ) (i v : ℕ) → get_elem? l i ≡ Some v → v ≡ get_or l i 0
+here [] i v found = grind_qf
+here (x ∷ l) zero v found = grind_qf
+here (x ∷ l) (suc i) v found = here l i v grind_qf

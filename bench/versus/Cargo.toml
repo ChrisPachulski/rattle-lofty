@@ -1,0 +1,16 @@
+# rattle_lofty beside the crate that it replaces and its public rivals: cd bench/versus && cargo run --release
+[package]
+name = "versus_lofty"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace]
+
+[dependencies]
+rattle_lofty = { path = "../.." }
+lofty = "=0.25.5"
+id3 = "=1.17.6"
+metaflac = "=0.2.8"
+mp4ameta = "=0.13.0"

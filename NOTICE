@@ -2,6 +2,8 @@ This crate is ported from others, and keeps their notice here.
 
 
 lofty 0.25.5 and ogg_pager 0.8.0, https://github.com/Serial-ATA/lofty-rs
+Commits 59a3f5ad28f982102fdfaf8f458efd9eafb38747 and 0c9c8222fb78d870b3b7068645197cc16c63560d. The tables in
+src/keys.rt are those of lofty/src/tag/item.rs; the rest is ported to the other files in src/.
 Dual-licensed under the MIT License and the Apache License 2.0, and used here
 under the first.
 

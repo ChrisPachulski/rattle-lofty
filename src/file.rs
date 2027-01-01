@@ -2,8 +2,9 @@
 
 use std::path::Path;
 
+use crate::properties::FileProperties;
 use crate::tag::{Tag, TagType};
-use crate::util::unsynch;
+use crate::read::bytes::unsynch;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FileType {
@@ -80,7 +81,7 @@ impl FileType {
         if has(0, b"MAC") {
             return Some(FileType::Ape);
         }
-        if buf[0] == 0xff && buf.len() >= 2 && crate::mpeg::is_frame_sync(buf[0], buf[1]) {
+        if buf[0] == 0xff && buf.len() >= 2 && buf[1] >> 5 == 0b111 {
             return Some(FileType::from_frame_sync(buf[1]));
         }
         if buf.len() >= 12 && has(0, b"FORM") {
@@ -125,6 +126,18 @@ impl FileType {
 pub struct TaggedFile {
     pub(crate) file_type: FileType,
     pub(crate) tags: Vec<Tag>,
+    pub(crate) properties: FileProperties,
+}
+
+pub trait AudioFile {
+    /// The duration, the bitrates and the like.
+    fn properties(&self) -> &FileProperties;
+}
+
+impl AudioFile for TaggedFile {
+    fn properties(&self) -> &FileProperties {
+        &self.properties
+    }
 }
 
 pub trait TaggedFileExt {
@@ -132,6 +145,20 @@ pub trait TaggedFileExt {
 
     /// Every tag in the file.
     fn tags(&self) -> &[Tag];
+
+    /// The first tag of this type.
+    fn tag(&self, tag_type: TagType) -> Option<&Tag> {
+        self.tags().iter().find(|tag| tag.tag_type() == tag_type)
+    }
+
+    /// The tag of the type that files of this format should have.
+    fn primary_tag(&self) -> Option<&Tag> {
+        self.tag(self.primary_tag_type())
+    }
+
+    fn first_tag(&self) -> Option<&Tag> {
+        self.tags().first()
+    }
 
     /// The type of tag that files of this format should have.
     fn primary_tag_type(&self) -> TagType {

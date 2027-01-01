@@ -4,17 +4,42 @@
 //! and the `covr` atom of MP4 files. The whole file is read, changed and written back.
 
 use std::io::{Cursor, Read, Seek, SeekFrom};
+use std::path::Path;
 
-use crate::config::{MAX_JUNK_BYTES, PREFERRED_PADDING};
+use crate::config::{MAX_JUNK_BYTES, PREFERRED_PADDING, WriteOptions};
 use crate::error::{Result, invalid};
 use crate::file::FileType;
-use crate::flac::{self, Block};
-use crate::id3;
-use crate::mp4::{Atom, meta_is_full};
 use crate::picture::{MimeType, Picture};
 use crate::probe::Probe;
+use crate::read::id3;
+use crate::read::stream::{Input, Memory};
 use crate::tag::{Tag, TagType};
 use crate::util::{position, synch};
+use crate::write_atom::{Atom, meta_is_full};
+use crate::write_block::{self, Block};
+use crate::write_picture::as_flac_bytes;
+
+pub trait TagExt {
+    /// Puts this tag in the file in place of the one of its type that is there.
+    fn save_to_path<P: AsRef<Path>>(&self, path: P, write_options: WriteOptions) -> Result<()>;
+
+    /// The same for a file that is in memory. It is not changed if this fails.
+    fn save_to(&self, file: &mut Vec<u8>, write_options: WriteOptions) -> Result<()>;
+}
+
+impl TagExt for Tag {
+    fn save_to_path<P: AsRef<Path>>(&self, path: P, write_options: WriteOptions) -> Result<()> {
+        let path = path.as_ref();
+        let mut file = std::fs::read(path)?;
+        self.save_to(&mut file, write_options)?;
+        std::fs::write(path, file.as_slice())?;
+        Ok(())
+    }
+
+    fn save_to(&self, file: &mut Vec<u8>, _write_options: WriteOptions) -> Result<()> {
+        save(self, file)
+    }
+}
 
 pub(crate) fn save(tag: &Tag, file: &mut Vec<u8>) -> Result<()> {
     let file_type = Probe::new(Cursor::new(file.as_slice())).guess_file_type()?.file_type();
@@ -67,10 +92,10 @@ fn write_id3v2(file: &mut Vec<u8>, pictures: &[Picture]) -> Result<()> {
         tag.resize(tag.len() + PREFERRED_PADDING as usize, 0u8);
     }
 
-    let mut reader = Cursor::new(file.as_slice());
+    let mut input = Input::new(Memory { data: file.as_slice() }, file.len() as u64);
     let mut end = 0;
-    if let Some(header) = id3::find_id3v2_header_in_junk(&mut reader, MAX_JUNK_BYTES)? {
-        end = position(&mut reader)? + u64::from(header.size);
+    if let Some(header) = id3::find_header_in_junk(&mut input, MAX_JUNK_BYTES)? {
+        end = input.position() + u64::from(header.size);
         if header.footer {
             end += 10;
         }
@@ -81,8 +106,10 @@ fn write_id3v2(file: &mut Vec<u8>, pictures: &[Picture]) -> Result<()> {
 const MAX_BLOCK: usize = 0xff_ffff;
 
 fn write_flac(file: &mut Vec<u8>, pictures: &[Picture]) -> Result<()> {
+    let mut input = Input::new(Memory { data: file.as_slice() }, file.len() as u64);
+    id3::skip(&mut input)?;
     let mut reader = Cursor::new(file.as_slice());
-    id3::find_id3v2(&mut reader)?;
+    reader.seek(SeekFrom::Start(input.position()))?;
     let mut marker = [0u8; 4];
     reader.read_exact(&mut marker)?;
     if &marker != b"fLaC" {
@@ -95,10 +122,10 @@ fn write_flac(file: &mut Vec<u8>, pictures: &[Picture]) -> Result<()> {
     while !last {
         let block = Block::read_all(&mut reader)?;
         last = block.last;
-        if kept.is_empty() && block.kind != flac::STREAMINFO {
+        if kept.is_empty() && block.kind != write_block::STREAMINFO {
             return invalid("file missing mandatory STREAMINFO block");
         }
-        if block.kind == flac::PICTURE || block.kind == flac::VORBIS_COMMENT {
+        if block.kind == write_block::PICTURE || block.kind == write_block::VORBIS_COMMENT {
             has_blocks_to_remove = true;
         } else {
             kept.push((block.kind, block.content));
@@ -109,15 +136,15 @@ fn write_flac(file: &mut Vec<u8>, pictures: &[Picture]) -> Result<()> {
         return Ok(());
     }
 
-    let has_padding = kept.iter().any(|block| block.0 == flac::PADDING);
+    let has_padding = kept.iter().any(|block| block.0 == write_block::PADDING);
     for picture in pictures {
-        kept.push((flac::PICTURE, picture.as_flac_bytes()));
+        kept.push((write_block::PICTURE, as_flac_bytes(picture)));
     }
     if !has_padding {
         let used: u64 = kept.iter().map(|block| block.1.len() as u64 + 4).sum();
         let free = (end - start).saturating_sub(used).saturating_sub(4) as usize;
         let size = free.max(PREFERRED_PADDING as usize).min(MAX_BLOCK);
-        kept.push((flac::PADDING, vec![0u8; size]));
+        kept.push((write_block::PADDING, vec![0u8; size]));
     }
 
     let mut metadata = Vec::new();

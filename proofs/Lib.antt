@@ -1,0 +1,136 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub mod Parts
+
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.rattle_lofty.crate.needs use
+    read-bytes-byte-returns-goal, read-comments-counted-returns-goal,
+    read-comments-split-returns-then-comment-eq61-goal, read-id3-impl-Body-a-take-returns-goal,
+    read-id3-impl-Body-a-to_null-returns-then-byte-eq0-goal,
+    read-id3-impl-Body-a-to_null-returns-then-byte-eq0-clause-rest-goal,
+    read-id3-impl-Body-a-to_null-returns-then-is_wide-goal,
+    read-id3-impl-Body-a-to_null-returns-then-is_wide-clause-rest-goal,
+    read-id3-impl-Body-a-to_null-returns-then-left-eq0-goal,
+    read-id3-impl-Body-a-to_null-returns-then-left-eq0-clause-rest-goal,
+    read-id3-impl-Body-a-to_null-returns-goal, read-id3-impl-Body-a-to_null-returns-clause-rest-goal,
+    read-musepack-size_in-returns-then-data-eq0-goal, read-time-segment-returns-goal,
+    read-text-without_end_nulls-loop-len-preserved-goal, read-text-without_end_nulls-returns-goal,
+    read-bytes-byte-returns-then-at-len-goal
+from Rattle.rattle_lofty.crate.proofs.Parts use
+    cut_at, here, is_rest, joined, none_is, nulls_before, past, rest_of_rest, three_parts
+from Rattle.rattle_lofty.specs.Parts use IsPart
+from RattleGenerated.Prelude use
+    List, Some, [], drop, length, refl, take, ℕ, ◌*◌, ◌+◌, ◌++◌, ◌-◌, ◌∷◌, ◌≡◌, ◌≤◌
+from native.List use replicate, take_of_length-le
+from std.List use append-nil
+from std.Path use subst, sym, ◌∙◌
+
+pub ruleset default_tactic = (auto, take_of_length-le)
+
+pub read-bytes-byte-returns {𝓁} : read-bytes-byte-returns-goal {𝓁}
+read-bytes-byte-returns known = sym (past known.args.data.now known.args.at omega)
+
+pub read-comments-counted-returns {𝓁} : read-comments-counted-returns-goal {𝓁}
+read-comments-counted-returns known = λ text after is.
+    let d = known.args.data.now in
+    let whole = three_parts 4 known.len.result d known.rest-data.result.now known.part.result.now known.rest.result.now
+        known.rest-data.ensures.value known.part.ensures.value known.rest.ensures.value in
+    let a : known.part.result ≡ text = grind_qf only (is) in
+    let b : known.rest.result ≡ after = grind_qf only (is) in
+    subst (λ t. d ≡ take 4 d ++ t.now ++ after.now) a
+      (subst (λ t. d ≡ take 4 d ++ known.part.result.now ++ t.now) b whole)
+
+pub read-comments-split-returns-then-comment-eq61 {𝓁} : read-comments-split-returns-then-comment-eq61-goal {𝓁}
+read-comments-split-returns-then-comment-eq61 known = λ key value is.
+    let d = known.args.comment.now in
+    let whole = cut_at d known.part.result.now known.rest.result.now known.loop-at.at known.element-comment.value 61
+        known.element-comment.is known.if-comment-eq61.is known.part.ensures.value known.rest.ensures.value in
+    let a : known.part.result ≡ key = grind_qf only (is) in
+    let b : known.rest.result ≡ value = grind_qf only (is) in
+    subst (λ t. d ≡ t.now ++ 61 ∷ value.now) a (subst (λ t. d ≡ known.part.result.now ++ 61 ∷ t.now) b whole)
+
+pub read-id3-impl-Body-a-take-returns {𝓁} : read-id3-impl-Body-a-take-returns-goal {𝓁}
+read-id3-impl-Body-a-take-returns known = λ part is.
+    let d = known.args.self.old.left.now in
+    let whole = joined known.args.count d known.part.result.now known.rest-left.result.now
+        known.part.ensures.value known.rest-left.ensures.value in
+    let a : known.part.result ≡ part = grind_qf only (is) in
+    subst (λ s. d ≡ part.now ++ s.left.now) (sym known.end-self)
+      (subst (λ t. d ≡ t.now ++ known.rest-left.result.now) a whole)
+
+pub read-id3-impl-Body-a-to_null-returns-then-byte-eq0 {𝓁} : read-id3-impl-Body-a-to_null-returns-then-byte-eq0-goal {𝓁}
+read-id3-impl-Body-a-to_null-returns-then-byte-eq0 known = 
+    let n = known.loop-at.at * 2 in
+    (drop n known.args.self.old.left.now,
+      joined n known.args.self.old.left.now known.part.result.now _ known.part.ensures.value refl)
+
+pub read-id3-impl-Body-a-to_null-returns-then-byte-eq0-clause-rest {𝓁} : read-id3-impl-Body-a-to_null-returns-then-byte-eq0-clause-rest-goal {𝓁}
+read-id3-impl-Body-a-to_null-returns-then-byte-eq0-clause-rest known = 
+    subst (λ s. IsPart known.args.self.old.left.now s.left.now) (sym known.end-self)
+      (is_rest (known.loop-at.at * 2 + 2) known.args.self.old.left.now known.rest-left.result.now
+        known.rest-left.ensures.value)
+
+pub read-id3-impl-Body-a-to_null-returns-then-is_wide {𝓁} : read-id3-impl-Body-a-to_null-returns-then-is_wide-goal {𝓁}
+read-id3-impl-Body-a-to_null-returns-then-is_wide known = 
+    (drop known.even.result known.args.self.old.left.now,
+      joined known.even.result known.args.self.old.left.now known.part-then-is_wide.result.now _
+        known.part-then-is_wide.ensures.value refl)
+
+pub read-id3-impl-Body-a-to_null-returns-then-is_wide-clause-rest {𝓁} : read-id3-impl-Body-a-to_null-returns-then-is_wide-clause-rest-goal {𝓁}
+read-id3-impl-Body-a-to_null-returns-then-is_wide-clause-rest known = 
+    subst (λ s. IsPart known.args.self.old.left.now s.left.now) (sym known.end-self)
+      (none_is known.args.self.old.left.now)
+
+pub read-id3-impl-Body-a-to_null-returns-then-left-eq0 {𝓁} : read-id3-impl-Body-a-to_null-returns-then-left-eq0-goal {𝓁}
+read-id3-impl-Body-a-to_null-returns-then-left-eq0 known = 
+    (drop known.loop-at-2.at known.args.self.old.left.now,
+      joined known.loop-at-2.at known.args.self.old.left.now known.part-then-left-eq0.result.now _
+        known.part-then-left-eq0.ensures.value refl)
+
+pub read-id3-impl-Body-a-to_null-returns-then-left-eq0-clause-rest {𝓁} : read-id3-impl-Body-a-to_null-returns-then-left-eq0-clause-rest-goal {𝓁}
+read-id3-impl-Body-a-to_null-returns-then-left-eq0-clause-rest known = 
+    subst (λ s. IsPart known.args.self.old.left.now s.left.now) (sym known.end-self)
+      (is_rest (known.loop-at-2.at + 1) known.args.self.old.left.now known.rest-left-then-left-eq0.result.now
+        known.rest-left-then-left-eq0.ensures.value)
+
+pub read-id3-impl-Body-a-to_null-returns {𝓁} : read-id3-impl-Body-a-to_null-returns-goal {𝓁}
+read-id3-impl-Body-a-to_null-returns known = ([], sym (append-nil known.args.self.old.left.now))
+
+pub read-id3-impl-Body-a-to_null-returns-clause-rest {𝓁} : read-id3-impl-Body-a-to_null-returns-clause-rest-goal {𝓁}
+read-id3-impl-Body-a-to_null-returns-clause-rest known = 
+    subst (λ s. IsPart known.args.self.old.left.now s.left.now) (sym known.end-self)
+      (none_is known.args.self.old.left.now)
+
+pub read-musepack-size_in-returns-then-data-eq0 {𝓁} : read-musepack-size_in-returns-then-data-eq0-goal {𝓁}
+read-musepack-size_in-returns-then-data-eq0 known = λ size after is.
+    let a : known.rest.result ≡ after = grind_qf only (is) in
+    subst (λ t. IsPart known.args.data.now t.now) a
+      (is_rest (known.loop-at.at + 1) known.args.data.now known.rest.result.now known.rest.ensures.value)
+
+pub read-time-segment-returns {𝓁} : read-time-segment-returns-goal {𝓁}
+read-time-segment-returns known = λ number used after is.
+    let a : known.rest.result ≡ after = grind_qf only (is) in
+    subst (λ t. IsPart known.args.content.now t.now) a
+      (rest_of_rest known.loop-at.used known.if-needs-2.value known.args.content.now known.rest-content.result.now
+        known.rest.result.now known.rest-content.ensures.value known.rest.ensures.value)
+
+pub read-text-without_end_nulls-loop-len-preserved {𝓁} : read-text-without_end_nulls-loop-len-preserved-goal {𝓁}
+read-text-without_end_nulls-loop-len-preserved known = 
+    let inv = known.loop-len.invariant in
+    let l = known.args.bytes.now in
+    let len = known.loop-len.len in
+    let less : known.len-2.result ≡ len - 1 = grind only (known.len-2.is) in
+    let all = nulls_before l len known.sub.passed inv.0 (sym known.byte.ensures.value ∙ known.if-byte-ne0.is) inv.1 in
+    let small : known.len-2.result ≤ length l = grind only (less, inv.0) in
+    (small, subst (λ n. drop n l ≡ replicate (length l - n) 0) (sym less) all)
+
+pub read-text-without_end_nulls-returns {𝓁} : read-text-without_end_nulls-returns-goal {𝓁}
+read-text-without_end_nulls-returns known = 
+    let inv = known.loop-len.invariant in
+    let l = known.args.bytes.now in
+    (length l - known.loop-len.len,
+      joined known.loop-len.len l known.part.result.now _ known.part.ensures.value (sym inv.1))
+
+pub read-bytes-byte-returns-then-at-len {𝓁} : read-bytes-byte-returns-then-at-len-goal {𝓁}
+read-bytes-byte-returns-then-at-len known = here known.args.data.now known.args.at known.element-data.value known.element-data.is

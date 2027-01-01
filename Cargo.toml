@@ -3,8 +3,12 @@ name = "rattle_lofty"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-description = "Reads cover pictures from the tags of audio files in Rattle and Rust, with the API of lofty"
+description = "Reads the tags, pictures and properties of audio files in Rattle and Rust, with the API of lofty"
 publish = false
+
+# src/ is for Rattle. cargo/ has the same code without its contracts.
+[lib]
+path = "cargo/lib.rs"
 
 [dependencies]
 rattle_flate2 = { git = "https://github.com/ChrisPachulski/rattle-flate2" }

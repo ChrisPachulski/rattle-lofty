@@ -1,0 +1,31 @@
+//! The tags, the pictures and the properties of audio files, with no outside dependencies: what most
+//! programs use of lofty 0.25.5, under the same names.
+//!
+//! Programs switch with `use rattle_lofty as lofty;`. The code is ported from lofty and ogg_pager
+//! (see NOTICE) and checked against them by `oracle/`.
+
+#![dialect(Rust)]
+#![targets("x86_64-linux")]
+
+pub mod config;
+pub mod error;
+pub mod file;
+pub mod picture;
+pub mod probe;
+pub mod properties;
+pub mod tag;
+
+mod keys;
+mod read;
+mod util;
+mod write;
+mod write_atom;
+mod write_block;
+mod write_picture;
+
+pub mod prelude {
+    pub use crate::file::{AudioFile, TaggedFileExt};
+    pub use crate::tag::{Accessor, ItemKey, TagExt};
+}
+
+pub use crate::probe::read_from_path;

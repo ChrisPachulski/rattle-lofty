@@ -1,3 +1,6 @@
+//! Why something could not be read or written.
+#![dialect(Rust)]
+
 use std::fmt;
 use std::io;
 
@@ -30,6 +33,9 @@ impl From<io::Error> for LoftyError {
 
 pub type Result<T> = std::result::Result<T, LoftyError>;
 
-pub(crate) fn invalid<T>(what: &'static str) -> Result<T> {
+#[total]
+pub(crate) fn invalid<T>(what: &'static str) -> Result<T>
+    ensures { (value : _) → result ≢ Ok value }
+{
     Err(LoftyError::Invalid(what))
 }
